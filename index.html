@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yasiru Pisawalus Samak — Mechanical Engineering Portfolio</title>
+  <style>
+    :root {
+      --bg: #121820;
+      --surface: #ffffff;
+      --ink: #f8fafc;
+      --card-ink: #1f2428;
+      --muted: #e2e8f0;
+      --card-muted: #555e68;
+      --accent: #7a1c24;
+      --accent-glow: rgba(122, 28, 36, 0.22);
+      --cfd-cyan: rgba(56, 189, 248, 0.14);
+      --nav: #1d2228;
+      --border: #dcd9cf;
+      --dark-border: rgba(255, 255, 255, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background-color: var(--bg);
+      /* Overlay tipis agar background 2D CAD, migas, dan kimia tembus jelas hingga ke header */
+      background-image:
+        linear-gradient(rgba(12, 18, 28, 0.15), rgba(12, 18, 28, 0.24)),
+        url("assets/bg-mechanical.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    /* Header murni efek kaca transparan tanpa grid */
+    header {
+      position: relative;
+      background-color: rgba(15, 23, 34, 0.14);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      background-image:
+        radial-gradient(circle at 82% 20%, var(--accent-glow) 0%, transparent 45%),
+        radial-gradient(circle at 12% 85%, var(--cfd-cyan) 0%, transparent 42%);
+      color: #fff;
+      padding: 42px 20px 42px;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+      transition: padding 0.3s ease, background-color 0.3s ease, backdrop-filter 0.3s ease;
+    }
+
+    /* Canvas partikel tipis (CFD Flow / Mesh vibe) */
+    #cfdCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.4;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+
+    /* Kapsul atas (hero-tag) */
+    .hero-tag {
+      display: inline-block;
+      width: auto;
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(8px);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      text-align: left;
+      transition: all 0.3s ease;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 4vw, 38px);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+      transition: all 0.3s ease;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      color: #e2e8f0;
+      max-width: 760px;
+      max-height: 90px;
+      opacity: 1;
+      transition: all 0.3s ease;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 7px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      border: 0;
+      cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease, background .2s ease, padding .25s ease, font-size .25s ease;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #92232d; }
+    .btn-secondary { background: #fff; color: var(--nav); }
+
+    /* Glassmorphism pada kartu KPI */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 26px;
+      transition: all 0.3s ease;
+    }
+    .kpi {
+      background: rgba(15, 23, 34, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--dark-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      transition: transform .25s ease, border-color .25s ease, background .25s ease, padding .3s ease;
+    }
+    .kpi:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.4);
+      background: rgba(15, 23, 34, 0.42);
+    }
+    .kpi strong {
+      display: block;
+      font-size: 19px;
+      color: #fff;
+      transition: font-size 0.3s ease;
+    }
+    .kpi span {
+      font-size: 12.5px;
+      color: #e2e8f0;
+      transition: font-size 0.3s ease;
+    }
+
+    /* ==========================================================
+       STATE SAAT DI-SCROLL (body.is-scrolled):
+       - Kapsul atas membesar full satu baris besar
+       - Bagian atas mengecil
+       - Bagian bawah (KPI) membesar
+       - Tombol View Gallery menjadi pil gepeng
+       ========================================================== */
+    body.is-scrolled header {
+      padding: 20px 20px 28px;
+      background-color: rgba(15, 23, 34, 0.24);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    body.is-scrolled .hero-tag {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 10px;
+      background: rgba(122, 28, 36, 0.36);
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+
+    body.is-scrolled h1 {
+      font-size: clamp(20px, 2.5vw, 26px);
+      margin-bottom: 4px;
+    }
+
+    body.is-scrolled .subtitle {
+      font-size: 12px;
+      margin-bottom: 10px;
+      max-height: 44px;
+      overflow: hidden;
+      opacity: 0.88;
+    }
+
+    body.is-scrolled .actions .btn {
+      padding: 6px 14px;
+      font-size: 12.5px;
+    }
+
+    body.is-scrolled .kpis {
+      margin-top: 16px;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    body.is-scrolled .kpi {
+      padding: 20px 20px;
+      border-radius: 14px;
+      background: rgba(15, 23, 34, 0.36);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    body.is-scrolled .kpi strong {
+      font-size: 24px;
+      margin-bottom: 2px;
+    }
+
+    body.is-scrolled .kpi span {
+      font-size: 13.5px;
+    }
+
+    main { padding: 36px 0 58px; }
+
+    /* Strip label teknis ala title-block gambar teknik (tema gelap kaca) */
+    .spec-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 34, 0.25);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--dark-border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .spec-strip strong {
+      color: #fff;
+      letter-spacing: 0.04em;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 22px;
+      color: #fff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .filter-btn {
+      border: 1px solid var(--dark-border);
+      background: rgba(15, 23, 34, 0.28);
+      backdrop-filter: blur(6px);
+      color: #f1f5f9;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all .2s ease;
+    }
+    .filter-btn:hover {
+      border-color: rgba(255, 255, 255, 0.5);
+      background: rgba(15, 23, 34, 0.48);
+      color: #fff;
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+      transition: transform .25s ease, box-shadow .25s ease;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), #38bdf8);
+      opacity: 0;
+      transition: opacity .25s ease;
+      z-index: 2;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+    }
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card-img-wrap {
+      overflow: hidden;
+      background: #eceae3;
+      border-bottom: 1px solid var(--border);
+    }
+    .card img {
+      width: 100%;
+      height: auto;
+      max-height: 360px;
+      object-fit: contain;
+      display: block;
+      cursor: zoom-in;
+      transition: transform .35s ease;
+    }
+    .card:hover img {
+      transform: scale(1.03);
+    }
+
+    .card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+    .pill {
+      align-self: flex-start;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: #f8ecef;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h3 { margin: 0 0 8px; font-size: 17px; color: var(--card-ink); }
+    p { margin: 0 0 10px; font-size: 14px; color: var(--card-muted); }
+    .card-actions { margin-top: 8px; }
+
+    /* Tombol View Gallery (pil gallery) + transisi gepeng saat di-scroll */
+    .gallery-btn {
+      background: var(--nav);
+      color: #fff;
+      border: 0;
+      border-radius: 7px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      font-weight: 600;
+      cursor: pointer;
+      transition: padding .22s ease, font-size .22s ease, border-radius .22s ease, line-height .22s ease, background .2s ease, transform .15s ease;
+    }
+    .gallery-btn:hover { background: var(--accent); transform: translateY(-1px); }
+
+    body.is-scrolled .gallery-btn {
+      padding: 3px 12px;
+      font-size: 11px;
+      line-height: 1.15;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .meta {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 12.5px;
+      color: var(--card-ink);
+    }
+
+    footer {
+      background: rgba(15, 23, 34, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #e2e8f0;
+      padding: 24px 20px;
+      font-size: 13.5px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    footer a { color: #fff; }
+
+    /* Modal Galeri */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .82);
+      backdrop-filter: blur(4px);
+      z-index: 999;
+      padding: 20px;
+      overflow: auto;
+    }
+    .modal-backdrop.open { display: block; }
+    .modal-box {
+      max-width: 1020px;
+      margin: 24px auto;
+      background: #fff;
+      color: var(--card-ink);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0,0,0,.45);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-close {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .modal-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: #faf9f6;
+      cursor: zoom-in;
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .modal-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,.1);
+    }
+    .modal-item img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      border-radius: 6px;
+    }
+    .modal-caption {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--card-muted);
+      word-break: break-word;
+    }
+
+    /* Lightbox Detail Foto Penuh */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 15, .94);
+      z-index: 1100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-top {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      gap: 12px;
+    }
+    .lightbox-stage {
+      position: relative;
+      max-width: 94vw;
+      max-height: 78vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lightbox-stage img {
+      max-width: 94vw;
+      max-height: 78vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #1a1d21;
+      box-shadow: 0 12px 36px rgba(0,0,0,.6);
+    }
+    .lb-nav {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .lb-btn {
+      background: rgba(255,255,255,.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 7px;
+      padding: 8px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lb-btn:hover { background: rgba(255,255,255,.28); }
+    .lb-close { background: var(--accent); border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <!-- Canvas untuk efek aliran partikel / streamline CFD tipis -->
+    <canvas id="cfdCanvas"></canvas>
+    <div class="wrap">
+      <div class="hero-tag">B.Eng. Mechanical Engineering • UNNES (Cum Laude)</div>
+      <h1>Yasiru Pisawalus Samak, S.T.</h1>
+      <p class="subtitle">
+        Entry-level Mechanical, CAD/Design, CAE/R&amp;D, and Manufacturing Engineer portfolio covering
+        aerodynamic optimization, FEA, 2D/3D drafting, CNC milling/QC, and powertrain prototyping.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://canva.link/6p2bsf3rilrpznn" target="_blank" rel="noopener">Full Portfolio (Canva)</a>
+        <a class="btn btn-secondary" href="https://www.linkedin.com/in/yasiru2003" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><strong>316.53 km/L</strong><span>KMHE 2026 efficiency milestone</span></div>
+        <div class="kpi"><strong>-40.2% Cd</strong><span>0.156 → 0.09331 validated aero</span></div>
+        <div class="kpi"><strong>16.99 MPa</strong><span>Peak stress • Swing arm FEA</span></div>
+        <div class="kpi"><strong>27–32 units/day</strong><span>CNC milling output</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="spec-strip">
+      <span><strong>SPEC SHEET //</strong> CFD • FEA • 2D/3D CAD &amp; GD&amp;T • 3-AXIS CNC • QC METROLOGY</span>
+      <span><strong>UNITS:</strong> SI / METRIC [mm • MPa • km/L]</span>
+    </div>
+
+    <div class="section-head">
+      <h2>Featured Engineering Case Studies</h2>
+      <span style="font-size:13px;color:var(--muted);">Curated from 15-slide master deck • Click any photo to zoom</span>
+    </div>
+
+    <div class="filters" role="tablist" aria-label="Filter case studies">
+      <button class="filter-btn active" data-filter="all">All (6)</button>
+      <button class="filter-btn" data-filter="cae">CAE &amp; CFD</button>
+      <button class="filter-btn" data-filter="cad">CAD &amp; IP</button>
+      <button class="filter-btn" data-filter="mfg">Manufacturing &amp; Mgmt</button>
+    </div>
+
+    <div class="grid">
+      <article class="card" data-cat="cae">
+        <div class="card-img-wrap">
+          <img src="assets/covers/01-aero-optimization.jpg" alt="Urban Concept Aerodynamic Optimization" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <span class="pill">CAE &amp; Optimization</span>
+          <h3>Urban Concept Aero Optimization</h3>
+          <p>Coupled MATLAB GA + fmincon across 13 variables with ANSYS Fluent CFD validation, reducing Cd from 0.156 to 0.09331 (-40.2%).</p>
+          <div class="card-actions">
+            <button class="gallery-btn" type="button" data-gallery="aero" data-title="Urban Concept Aero Optimization — Gallery">View Gallery</button>
+          </div>
+          <div class="meta"><strong>Tools:</strong> MATLAB, ANSYS Fluent, CFD-Post</div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="cae">
+        <div class="card-img-wrap">
+          <img src="assets/covers/02-swing-arm-fea.jpg" alt="Swing Arm FEA and Drafting" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <span class="pill">Structural FEA</span>
+          <h3>Aluminium 6061-T6 Swing Arm FEA</h3>
+          <p>Static structural verification (593k nodes) yielding 16.99 MPa peak stress (0.164% convergence), 0.0126 mm deflection, and SF 16.18.</p>
+          <div class="card-actions">
+            <button class="gallery-btn" type="button" data-gallery="swing" data-title="Aluminium 6061-T6 Swing Arm FEA — Gallery">View Gallery</button>
+          </div>
+          <div class="meta"><strong>Tools:</strong> Autodesk Inventor, Nastran/FEA</div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="cae">
+        <div class="card-img-wrap">
+          <img src="assets/covers/03-brake-pad-fea.jpg" alt="Composite Brake Pad FEA" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <span class="pill">Structural FEA</span>
+          <h3>Brake Pad Validation &amp; Layer Study</h3>
+          <p>Reconstructed 3D geometry from 2D specs and evaluated 4,173.8 N loading, mesh convergence (2.10% error), and composite layer trade-offs.</p>
+          <div class="card-actions">
+            <button class="gallery-btn" type="button" data-gallery="brake" data-title="Brake Pad Validation &amp; Layer Study — Gallery">View Gallery</button>
+          </div>
+          <div class="meta"><strong>Tools:</strong> ANSYS Mechanical</div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="cad">
+        <div class="card-img-wrap">
+          <img src="assets/covers/04-dog-clutch-hki.jpg" alt="Dog Clutch Sliding DCPT-G01 Copyright" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <span class="pill">Intellectual Property &amp; CAD</span>
+          <h3>Dog Clutch Sliding DCPT-G01 (HKI)</h3>
+          <p>Co-creator of registered copyright compilation/data (Reg. No. 001044155, 2025) supported by dimensioned 2D/3D mechanical drawings.</p>
+          <div class="card-actions">
+            <button class="gallery-btn" type="button" data-gallery="clutch" data-title="Dog Clutch Sliding DCPT-G01 (HKI) — Gallery">View Gallery</button>
+          </div>
+          <div class="meta"><strong>Output:</strong> Kemenkum Record + CAD Pack</div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="cad">
+        <div class="card-img-wrap">
+          <img src="assets/covers/05-reverse-eng-cad.jpg" alt="Groza Bracket and Pandawa Hardware" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <span class="pill">CAD &amp; Powertrain</span>
+          <h3>Reverse Engineering &amp; Evo-9 Hardware</h3>
+          <p>Modeled Groza MX-King 300 caliper brackets, centrifugal clutch assemblies, and intake velocity stacks for prototype fabrication.</p>
+          <div class="card-actions">
+            <button class="gallery-btn" type="button" data-gallery="reverse" data-title="Reverse Engineering &amp; Evo-9 Hardware — Gallery">View Gallery</button>
+          </div>
+          <div class="meta"><strong>Tools:</strong> Autodesk Inventor, GD&amp;T</div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="mfg">
+        <div class="card-img-wrap">
+          <img src="assets/covers/06-cnc-ms-project.jpg" alt="CNC Milling, QC, and MS Project" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <span class="pill">Manufacturing &amp; Planning</span>
+          <h3>CNC Milling, QC &amp; 83-Day Schedule</h3>
+          <p>Operated 3-axis FANUC milling (27–32 units/day), caliper/micrometer QC, and MS Project resource/Gantt planning for vehicle builds.</p>
+          <div class="card-actions">
+            <button class="gallery-btn" type="button" data-gallery="cnc" data-title="CNC Milling, QC &amp; 83-Day Schedule — Gallery">View Gallery</button>
+          </div>
+          <div class="meta"><strong>Tools:</strong> FANUC CNC, Metrology, MS Project</div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Contact: <a href="mailto:yasirupisawaluss@gmail.com">yasirupisawaluss@gmail.com</a> •
+      +62 853-8356-2325 •
+      <a href="https://www.linkedin.com/in/yasiru2003" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+  </footer>
+
+  <!-- Modal Grid Galeri -->
+  <div id="galleryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle" style="margin:0;"></h3>
+          <span style="font-size:12px;color:var(--card-muted);">Klik salah satu foto untuk memperbesar layar penuh</span>
+        </div>
+        <button id="closeModal" class="modal-close" type="button">Close</button>
+      </div>
+      <div id="modalGrid" class="modal-grid"></div>
+    </div>
+  </div>
+
+  <!-- Lightbox Zoom Detail Foto -->
+  <div id="photoLightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Photo detail viewer">
+    <div class="lightbox-top">
+      <span id="lbCaption"></span>
+      <span id="lbCounter"></span>
+    </div>
+    <div class="lightbox-stage">
+      <img id="lbImage" src="" alt="Enlarged portfolio photo" />
+    </div>
+    <div class="lb-nav">
+      <button id="lbPrev" class="lb-btn" type="button">← Prev</button>
+      <button id="lbNext" class="lb-btn" type="button">Next →</button>
+      <button id="lbClose" class="lb-btn lb-close" type="button">Close (Esc)</button>
+    </div>
+  </div>
+
+  <script>
+    // 0. State saat halaman di-scroll: kapsul atas full satu baris, atas mengecil, bawah (KPI) membesar, tombol pil gallery gepeng
+    (function initScrollState() {
+      const threshold = 50;
+      function updateScrollState() {
+        document.body.classList.toggle('is-scrolled', window.scrollY > threshold);
+      }
+      window.addEventListener('scroll', updateScrollState, { passive: true });
+      updateScrollState();
+    })();
+
+    // 1. Efek Partikel / Streamline CFD Halus pada Header
+    (function initCFDParticles() {
+      const canvas = document.getElementById('cfdCanvas');
+      const ctx = canvas.getContext('2d');
+      let w, h, particles;
+
+      function resize() {
+        w = canvas.width = canvas.offsetWidth;
+        h = canvas.height = canvas.offsetHeight;
+        particles = Array.from({ length: 34 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: 0.35 + Math.random() * 0.55,
+          vy: (Math.random() - 0.5) * 0.18,
+          r: 1.2 + Math.random() * 1.4
+        }));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach((p, i) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x > w + 10) p.x = -10;
+          if (p.y < -10) p.y = h + 10;
+          if (p.y > h + 10) p.y = -10;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+          ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const q = particles[j];
+            const dist = Math.hypot(p.x - q.x, p.y - q.y);
+            if (dist < 110) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.strokeStyle = `rgba(120, 200, 255, ${(1 - dist / 110) * 0.25})`;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+            }
+          }
+        });
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      draw();
+    })();
+
+    // 2. Filter Kartu
+    const buttons = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('.card');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+        cards.forEach(card => {
+          card.style.display = (filter === 'all' || card.dataset.cat === filter) ? '' : 'none';
+        });
+      });
+    });
+
+    const GALLERIES = {
+      aero: [
+        'assets/gallery/01-aero-optimization/aero.jpg',
+        'assets/gallery/01-aero-optimization/ahmed.jpg',
+        'assets/gallery/01-aero-optimization/convergence.jpg',
+        'assets/gallery/01-aero-optimization/kualitatif-field.jpg',
+        'assets/gallery/01-aero-optimization/parameter-output.jpg',
+        'assets/gallery/01-aero-optimization/urban.jpg'
+      ],
+      swing: [
+        'assets/gallery/02-swing-arm-fea/analysis.JPG',
+        'assets/gallery/02-swing-arm-fea/design.JPG',
+        'assets/gallery/02-swing-arm-fea/mesh.JPG',
+        'assets/gallery/02-swing-arm-fea/sf.JPG'
+      ],
+      brake: [
+        'assets/gallery/03-brake-pad-fea/boundary-meshing.JPG',
+        'assets/gallery/03-brake-pad-fea/bp-hengatairail.JPG',
+        'assets/gallery/03-brake-pad-fea/result.JPG'
+      ],
+      clutch: [
+        'assets/gallery/04-dog-clutch-hki/1.jpg',
+        'assets/gallery/04-dog-clutch-hki/2.jpg',
+        'assets/gallery/04-dog-clutch-hki/3.jpg',
+        'assets/gallery/04-dog-clutch-hki/4.jpg'
+      ],
+      reverse: [
+        'assets/gallery/05-reverse-eng-cad/clutch.JPG',
+        'assets/gallery/05-reverse-eng-cad/mx-king.JPG',
+        'assets/gallery/05-reverse-eng-cad/velo.JPG',
+        'assets/gallery/05-reverse-eng-cad/whinch.JPG'
+      ],
+      cnc: [
+        'assets/gallery/06-cnc-ms-project/cnc.jpg',
+        'assets/gallery/06-cnc-ms-project/cnc-qc-operator.JPG',
+        'assets/gallery/06-cnc-ms-project/project.JPG'
+      ]
+    };
+
+    const modal = document.getElementById('galleryModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalGrid = document.getElementById('modalGrid');
+    const closeModal = document.getElementById('closeModal');
+
+    // Elemen Lightbox
+    const lightbox = document.getElementById('photoLightbox');
+    const lbImage = document.getElementById('lbImage');
+    const lbCaption = document.getElementById('lbCaption');
+    const lbCounter = document.getElementById('lbCounter');
+    const lbPrev = document.getElementById('lbPrev');
+    const lbNext = document.getElementById('lbNext');
+    const lbClose = document.getElementById('lbClose');
+
+    let currentPhotos = [];
+    let currentIndex = 0;
+
+    function openLightbox(photos, index) {
+      currentPhotos = photos;
+      currentIndex = index;
+      updateLightbox();
+      lightbox.classList.add('open');
+    }
+
+    function updateLightbox() {
+      const src = currentPhotos[currentIndex];
+      lbImage.src = src;
+      lbCaption.textContent = src.split('/').pop();
+      lbCounter.textContent = `${currentIndex + 1} / ${currentPhotos.length}`;
+      lbPrev.style.display = currentPhotos.length > 1 ? '' : 'none';
+      lbNext.style.display = currentPhotos.length > 1 ? '' : 'none';
+    }
+
+    // Klik foto di dalam modal galeri -> buka Lightbox
+    document.querySelectorAll('.gallery-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.gallery;
+        const title = btn.dataset.title;
+        const photos = GALLERIES[key] || [];
+        modalTitle.textContent = title;
+        modalGrid.innerHTML = photos.map((src, idx) => `
+          <div class="modal-item" data-idx="${idx}">
+            <img src="${src}" alt="${title}" loading="lazy" onerror="this.style.opacity='0.35';this.nextElementSibling.textContent='Gagal dimuat: ${src}';" />
+            <div class="modal-caption">${src.split('/').pop()}</div>
+          </div>
+        `).join('');
+
+        modalGrid.querySelectorAll('.modal-item').forEach(item => {
+          item.addEventListener('click', () => {
+            openLightbox(photos, Number(item.dataset.idx));
+          });
+        });
+
+        modal.classList.add('open');
+      });
+    });
+
+    // Klik foto cover kartu depan -> langsung zoom juga
+    document.querySelectorAll('.card img').forEach(img => {
+      img.addEventListener('click', () => {
+        openLightbox([img.getAttribute('src')], 0);
+      });
+    });
+
+    lbPrev.addEventListener('click', () => {
+      currentIndex = (currentIndex - 1 + currentPhotos.length) % currentPhotos.length;
+      updateLightbox();
+    });
+
+    lbNext.addEventListener('click', () => {
+      currentIndex = (currentIndex + 1) % currentPhotos.length;
+      updateLightbox();
+    });
+
+    lbClose.addEventListener('click', () => lightbox.classList.remove('open'));
+    lightbox.addEventListener('click', e => {
+      if (e.target === lightbox) lightbox.classList.remove('open');
+    });
+
+    closeModal.addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', e => {
+      if (e.target === modal) modal.classList.remove('open');
+    });
+
+    // Navigasi keyboard (Esc, Panah Kiri/Kanan)
+    document.addEventListener('keydown', e => {
+      if (lightbox.classList.contains('open')) {
+        if (e.key === 'Escape') lightbox.classList.remove('open');
+        if (e.key === 'ArrowLeft') lbPrev.click();
+        if (e.key === 'ArrowRight') lbNext.click();
+      } else if (e.key === 'Escape' && modal.classList.contains('open')) {
+        modal.classList.remove('open');
+      }
+    });
+  </script>
+</body>
+</html>
